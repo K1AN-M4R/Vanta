@@ -1,20 +1,22 @@
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
-*.egg-info/
-dist/
-build/
-
-.venv/
-venv/
-.env
-
 .pytest_cache/
 .coverage
 htmlcov/
 
+# Build and packaging output
+*.egg-info/
+build/
+dist/
+
+# Virtual environments and local secrets
+.venv/
+venv/
+.env
+
+# Editor and operating-system files
 .idea/
 .vscode/
 .DS_Store
-__pycache__/
-*.pyc
 *.bak

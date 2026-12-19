@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vanta-terminal-editor"
+version = "0.1.0"
+description = "A lightweight, non-modal terminal text editor"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+vanta = "vanta.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["vanta*"]
