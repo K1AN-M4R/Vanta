@@ -39,6 +39,26 @@ class FakeScreen:
 
 
 class TestVantaEditor(unittest.TestCase):
+    def test_tab_inserts_spaces_to_next_four_column_stop(self):
+        editor = VantaEditor(FakeScreen())
+        editor.buffer.insert_text(0, 0, "abc")
+        editor.col = 3
+
+        editor.insert_tab()
+
+        self.assertEqual(editor.buffer.get_text(), "abc ")
+        self.assertEqual(editor.col, 4)
+
+    def test_tab_at_column_four_inserts_four_spaces(self):
+        editor = VantaEditor(FakeScreen())
+        editor.buffer.insert_text(0, 0, "abcd")
+        editor.col = 4
+
+        editor.insert_tab()
+
+        self.assertEqual(editor.buffer.get_text(), "abcd    ")
+        self.assertEqual(editor.col, 8)
+
     def test_save_writes_to_current_filename(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "notes.txt"

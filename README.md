@@ -19,6 +19,8 @@ keeping the codebase modular and easy to understand.
 - Undo and redo support in the buffer API
 - Text search helpers in the buffer API
 - Horizontal and vertical scrolling
+- Basic syntax highlighting for Python, C-like languages, shell, and JSON
+- Four-column Tab indentation using spaces
 - UTF-8 file input and output
 - Atomic file saves to reduce the risk of partially written files
 
@@ -63,7 +65,7 @@ required build dependency.
 | Arrow keys | Move the cursor |
 | `Home` / `End` | Move to the start / end of a line |
 | `Page Up` / `Page Down` | Move approximately ten lines |
-| `Tab` | Insert four spaces |
+| `Tab` | Indent to the next four-column stop using spaces |
 | `Backspace` / `Delete` | Delete text |
 
 ## Run tests
@@ -79,10 +81,14 @@ Vanta/
 ├── pyproject.toml
 ├── README.md
 ├── tests/
-│   └── test_buffer.py
+│   ├── test_buffer.py
+│   ├── test_editor.py
+│   └── test_syntax.py
 └── vanta/
     ├── __init__.py
     ├── __main__.py
+    ├── features/
+    │   └── syntax.py
     └── core/
         ├── buffer.py
         ├── cursor.py
@@ -92,7 +98,8 @@ Vanta/
 - `core/buffer.py` stores document text and implements editing, history,
   searching, and file persistence.
 - `core/editor.py` coordinates keyboard input, cursor movement, rendering,
-  and file-management workflows.
+  syntax highlighting, and file-management workflows.
+- `features/syntax.py` detects basic syntax tokens without external dependencies.
 - `__main__.py` provides the command-line entry point.
 
 ## Development notes

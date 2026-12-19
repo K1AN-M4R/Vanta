@@ -6,6 +6,7 @@ import curses
 from pathlib import Path
 
 from vanta.core.buffer import TextBuffer
+from vanta.features.syntax import SyntaxHighlighter
 
 
 class VantaEditor:
@@ -20,6 +21,9 @@ class VantaEditor:
         self.scroll_x = 0
         self.message = "Welcome to Vanta Editor"
         self.buffer = TextBuffer()
+        self.tab_width = 4
+        self.highlighter = SyntaxHighlighter(self.filename)
+        self._syntax_colors = {}
 
         # Never allow Ctrl+S to overwrite a file that could not be opened.
         self._open_failed = False
@@ -50,6 +54,7 @@ class VantaEditor:
             pass
 
         self.stdscr.keypad(True)
+        self._init_syntax_colors()
 
         while True:
             self.draw()
@@ -92,12 +97,83 @@ class VantaEditor:
             elif key == curses.KEY_NPAGE:
                 self.move_vertical(10)
             elif key == "\t":
-                self.row, self.col = self.buffer.insert_text(
-                    self.row, self.col, "    "
-                )
+                self.insert_tab()
             elif isinstance(key, str) and key.isprintable():
                 self.buffer.insert(self.row, self.col, key)
                 self.col += 1
+
+    # ------------------------------------------------------------------
+    # Syntax highlighting
+    # ------------------------------------------------------------------
+
+    def _init_syntax_colors(self) -> None:
+        """Initialize semantic token colors when the terminal supports them."""
+        if not curses.has_colors():
+            return
+
+        try:
+            curses.start_color()
+            try:
+                curses.use_default_colors()
+            except curses.error:
+                pass
+
+            # Keep the palette readable on both dark and light terminal themes.
+            palette = {
+                "keyword": curses.COLOR_MAGENTA,
+                "string": curses.COLOR_GREEN,
+                "comment": curses.COLOR_CYAN,
+                "number": curses.COLOR_YELLOW,
+                "builtin": curses.COLOR_BLUE,
+                "operator": curses.COLOR_RED,
+            }
+            for index, (name, foreground) in enumerate(palette.items(), start=1):
+                curses.init_pair(index, foreground, -1)
+                self._syntax_colors[name] = curses.color_pair(index)
+        except curses.error:
+            # Monochrome or limited terminals can still run the editor.
+            self._syntax_colors.clear()
+
+    def _draw_highlighted_line(self, y: int, x: int, line: str, width: int) -> None:
+        """Draw a line in styled segments, clipped to the horizontal viewport."""
+        left = self.scroll_x
+        right = left + width
+        visible = line[left:right]
+        if not visible:
+            return
+
+        spans = self.highlighter.highlight_line(line)
+        position = left
+
+        for start, end, style in spans:
+            if end <= left or start >= right:
+                continue
+
+            clipped_start = max(start, left)
+            clipped_end = min(end, right)
+
+            if clipped_start > position:
+                plain = line[position:clipped_start]
+                self.stdscr.addnstr(y, x, plain, len(plain))
+                x += len(plain)
+
+            token_text = line[clipped_start:clipped_end]
+            attribute = self._syntax_colors.get(style, curses.A_NORMAL)
+            self.stdscr.addnstr(y, x, token_text, len(token_text), attribute)
+            x += len(token_text)
+            position = clipped_end
+
+        if position < right:
+            tail = line[position:right]
+            if tail:
+                self.stdscr.addnstr(y, x, tail, len(tail))
+
+    def insert_tab(self) -> None:
+        """Indent to the next tab stop using spaces, not a literal tab byte."""
+        spaces = self.tab_width - (self.col % self.tab_width)
+        self.row, self.col = self.buffer.insert_text(
+            self.row, self.col, " " * spaces
+        )
 
     # ------------------------------------------------------------------
     # Cursor movement
@@ -209,6 +285,7 @@ class VantaEditor:
 
             self.buffer.save(target)
             self.filename = target
+            self.highlighter = SyntaxHighlighter(target)
             self._open_failed = False
             self.message = f"Saved as: {target.name}"
         except (OSError, UnicodeError, ValueError, RuntimeError) as error:
@@ -258,9 +335,7 @@ class VantaEditor:
 
             self.stdscr.addnstr(y, 0, f"{file_row + 1:4} ", gutter)
             line = self.buffer.get_line(file_row)
-            visible = line[self.scroll_x:self.scroll_x + content_width]
-            if visible:
-                self.stdscr.addnstr(y, gutter, visible, content_width)
+            self._draw_highlighted_line(y, gutter, line, content_width)
 
         status = (
             f" {'Modified' if self.buffer.modified else 'Saved'} "
