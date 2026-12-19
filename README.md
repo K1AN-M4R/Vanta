@@ -11,12 +11,6 @@ Vanta is a lightweight, keyboard-friendly terminal text editor designed to combi
 - Modular architecture
 - Extensible design
 
-### Project Status
-
-🚧 Early Development
-
-Vanta is currently in its initial development stage.
-
 ### Planned Features
 - Text Buffer Engine
 - Cursor Management
